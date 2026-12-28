@@ -3112,3 +3112,194 @@ body:has(.modal-overlay.active) .assistant-teaser { display: none; }
 @media (max-width: 420px) {
   .hide-xs { display: none; }
 }
+
+
+/* ==========================================================================
+   AppUI — Custom Modal Dialog & Toast (replaces native alert / confirm)
+   ========================================================================== */
+.app-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgb(15 23 19 / 0.56);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.18s ease, visibility 0.18s ease;
+}
+.app-dialog-overlay.active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+.app-dialog-card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--card-bg);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 18px;
+  padding: 22px 22px 18px;
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.28), 0 4px 14px rgb(0 0 0 / 0.1);
+  transform: translateY(10px) scale(0.96);
+  opacity: 0;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.18s ease;
+}
+.app-dialog-overlay.active .app-dialog-card {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+.app-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.app-dialog-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.app-dialog-icon.is-info {
+  background: var(--tint-info, rgb(37 99 235 / 0.12));
+  color: var(--info-text, #1d4ed8);
+}
+.app-dialog-icon.is-success {
+  background: var(--tint-success, rgb(22 163 74 / 0.14));
+  color: var(--success-text, #15803d);
+}
+.app-dialog-icon.is-warning {
+  background: var(--tint-warning, rgb(217 119 6 / 0.14));
+  color: var(--warning-text, #b45309);
+}
+.app-dialog-icon.is-error,
+.app-dialog-icon.is-danger {
+  background: var(--tint-danger, rgb(220 38 38 / 0.12));
+  color: var(--danger-text, #b91c1c);
+}
+.app-dialog-copy {
+  flex: 1;
+  min-width: 0;
+}
+.app-dialog-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: -0.01em;
+}
+.app-dialog-body {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: var(--text-muted);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.app-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+.app-dialog-actions .btn {
+  min-width: 96px;
+  justify-content: center;
+}
+.btn-danger {
+  background: #dc2626;
+  color: #fff;
+  border: 1px solid #dc2626;
+}
+.btn-danger:hover {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.app-toast-host {
+  position: fixed;
+  right: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 12100;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: min(380px, calc(100vw - 32px));
+  pointer-events: none;
+}
+.app-toast-item {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--card-bg);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 14px 32px rgb(0 0 0 / 0.18);
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.4;
+  transform: translateY(10px);
+  opacity: 0;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+}
+.app-toast-item.visible {
+  transform: translateY(0);
+  opacity: 1;
+}
+.app-toast-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.app-toast-item.is-success .app-toast-icon { color: var(--success-text, #16a34a); }
+.app-toast-item.is-error .app-toast-icon,
+.app-toast-item.is-danger .app-toast-icon { color: var(--danger-text, #dc2626); }
+.app-toast-item.is-warning .app-toast-icon { color: var(--warning-text, #d97706); }
+.app-toast-item.is-info .app-toast-icon { color: var(--info-text, #2563eb); }
+.app-toast-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-toast-close {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+.app-toast-close:hover {
+  background: var(--surface-2);
+  color: var(--text-main);
+}
+
+@media (max-width: 480px) {
+  .app-dialog-card {
+    padding: 18px 18px 16px;
+  }
+  .app-dialog-actions {
+    flex-direction: column-reverse;
+  }
+  .app-dialog-actions .btn {
+    width: 100%;
+  }
+  .app-toast-host {
+    left: 16px;
+    right: 16px;
+    max-width: none;
+  }
+}

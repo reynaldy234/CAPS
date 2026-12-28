@@ -457,7 +457,7 @@
     async function submitAddStock() {
         if (!addStockTarget) return;
         const qty = parseInt(document.getElementById('addStockQty').value);
-        if (!qty || qty < 1) { alert('Masukkan jumlah yang valid (minimal 1)'); return; }
+        if (!qty || qty < 1) { AppUI.alert('Masukkan jumlah yang valid (minimal 1)', { title: 'Jumlah Tidak Valid', variant: 'warning' }); return; }
 
         const btn = document.getElementById('btnAddStockSubmit');
         btn.disabled = true;
@@ -475,13 +475,14 @@
                 const p = allProducts.find(x => x.id === addStockTarget.id);
                 if (p) p.stock = data.data.stock;
                 closeAddStockModal();
+                AppUI.toast(`Stok ${addStockTarget.name} diperbarui`, 'success');
                 updateSummary();
                 renderTable();
             } else {
-                alert('Gagal: ' + (data.message || 'tidak diketahui'));
+                AppUI.alert('Gagal: ' + (data.message || 'tidak diketahui'), { variant: 'error' });
             }
         } catch (e) {
-            alert('Gagal: ' + e.message);
+            AppUI.alert('Gagal: ' + e.message, { variant: 'error' });
         } finally {
             btn.disabled = false;
             btn.textContent = 'Simpan';

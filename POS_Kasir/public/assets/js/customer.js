@@ -567,7 +567,7 @@ async function submitCheckout(e) {
 
   // Payments and stock reservation need the server, so never queue an order offline.
   if (!navigator.onLine) {
-    alert('Anda sedang offline.\n\nPesanan butuh koneksi internet untuk terkirim ke dapur dan untuk pembayaran QRIS. Silakan tunggu jaringan kembali.');
+    AppUI.alert('Anda sedang offline.\n\nPesanan butuh koneksi internet untuk terkirim ke dapur dan untuk pembayaran QRIS. Silakan tunggu jaringan kembali.', { title: 'Koneksi Terputus', variant: 'warning' });
     return;
   }
 
@@ -580,7 +580,7 @@ async function submitCheckout(e) {
     return [...grouped].map(([notes, quantity]) => ({ product_id: i.id, quantity, notes }));
   });
   if (items.length === 0) {
-    alert('Silakan pilih menu terlebih dahulu!');
+    AppUI.alert('Silakan pilih menu terlebih dahulu!', { title: 'Keranjang Kosong', variant: 'warning' });
     return;
   }
 
@@ -627,13 +627,13 @@ async function submitCheckout(e) {
       const firstError = result.errors
         ? Object.values(result.errors).flat()[0]
         : null;
-      alert('Gagal: ' + (firstError || result.message));
+      AppUI.alert('Gagal: ' + (firstError || result.message), { title: 'Pesanan Gagal', variant: 'error' });
       submitBtn.disabled = false;
       submitBtn.innerHTML = 'Kirim Pesanan Sekarang ' + icon('send');
       checkoutInProgress = false;
     }
   } catch (err) {
-    alert('Terjadi kesalahan koneksi server: ' + err.message);
+    AppUI.alert('Terjadi kesalahan koneksi server: ' + err.message, { title: 'Kesalahan Jaringan', variant: 'error' });
     submitBtn.disabled = false;
     submitBtn.innerHTML = 'Kirim Pesanan Sekarang ' + icon('send');
     checkoutInProgress = false;

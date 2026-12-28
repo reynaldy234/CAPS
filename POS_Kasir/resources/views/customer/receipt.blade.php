@@ -789,7 +789,7 @@
 
                 if (isManual && currentPaymentStatus === 'unpaid' && document.getElementById('qrisPaymentBox')) {
                     const midStatus = d.midtrans_status ? ` (Midtrans: ${d.midtrans_status})` : '';
-                    alert('Status bayar masih MENUNGGU PEMBAYARAN' + midStatus + '. Status dapur: ' + (currentOrderStatus === 'processing' ? 'Sedang Dimasak' : currentOrderStatus === 'completed' ? 'Selesai' : 'Menunggu') + '.');
+                    AppUI.alert('Status bayar masih MENUNGGU PEMBAYARAN' + midStatus + '. Status dapur: ' + (currentOrderStatus === 'processing' ? 'Sedang Dimasak' : currentOrderStatus === 'completed' ? 'Selesai' : 'Menunggu') + '.', { title: 'Status Pembayaran', variant: 'info' });
                 }
             } catch (error) {
                 console.error('Gagal memeriksa status pesanan:', error);

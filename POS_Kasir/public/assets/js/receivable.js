@@ -169,7 +169,11 @@ async function loadUnpaid() {
 }
 
 async function markUnpaidPaid(saleId, invoiceNumber) {
-    if (!confirm(`Tandai pesanan ${invoiceNumber} sudah dibayar?`)) return;
+    const ok = await AppUI.confirm(`Tandai pesanan ${invoiceNumber} sudah dibayar?`, {
+        title: 'Konfirmasi Pelunasan',
+        okText: 'Ya, Tandai Lunas',
+    });
+    if (!ok) return;
 
     try {
         const res = await fetch(`/api/owner/unpaid/${saleId}/paid`, {
@@ -183,10 +187,10 @@ async function markUnpaidPaid(saleId, invoiceNumber) {
             showUnpaidToast(result.message);
             loadUnpaid();
         } else {
-            alert('Gagal: ' + (result.message || 'tidak diketahui'));
+            AppUI.alert('Gagal: ' + (result.message || 'tidak diketahui'), { variant: 'error' });
         }
     } catch (e) {
-        alert('Gagal: ' + e.message);
+        AppUI.alert('Gagal: ' + e.message, { variant: 'error' });
     }
 }
 

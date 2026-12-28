@@ -14,7 +14,7 @@
  * caches on the next visit.
  */
 
-const SW_VERSION = 'v18';
+const SW_VERSION = 'v19';
 const STATIC_CACHE = `tteras-static-${SW_VERSION}`;
 const PAGE_CACHE = `tteras-pages-${SW_VERSION}`;
 
@@ -23,6 +23,7 @@ const PRECACHE = [
     '/manifest.webmanifest',
     '/assets/css/style.css',
     '/assets/js/csrf.js',
+    '/assets/js/ui-dialog.js',
     '/assets/js/customer.js',
     '/assets/js/owner.js',
     '/assets/js/receivable.js',

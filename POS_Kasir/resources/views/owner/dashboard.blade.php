@@ -926,7 +926,7 @@
         }
         async function togglePush() {
             const result = pushState.subscribed ? await window.PWA.unsubscribePush() : await window.PWA.subscribePush(pushState.public_key);
-            if (!result.success) { alert(result.message); return; }
+            if (!result.success) { AppUI.alert(result.message, { title: 'Notifikasi Push', variant: 'warning' }); return; }
             pushState.subscribed = !pushState.subscribed;
             const res = await fetch(pushConfigUrl); const data = await res.json();
             if (data.success) pushState = data.data;
@@ -935,10 +935,16 @@
         async function installApp() {
             const installed = await window.PWA.promptInstall();
             if (!installed && window.PWA.installHelpMessage) {
-                alert(window.PWA.installHelpMessage());
+                AppUI.alert(window.PWA.installHelpMessage(), { title: 'Cara Pasang Aplikasi', variant: 'info' });
             }
         }
-        async function sendTestPush() { const data = await window.PWA.sendTestPush(); alert(data.message || (data.success ? 'Dikirim' : 'Gagal')); }
+        async function sendTestPush() {
+            const data = await window.PWA.sendTestPush();
+            AppUI.alert(data.message || (data.success ? 'Dikirim' : 'Gagal'), {
+                title: data.success ? 'Notifikasi Terkirim' : 'Gagal Mengirim Notifikasi',
+                variant: data.success ? 'success' : 'error',
+            });
+        }
     </script>
 @else
     <script>
@@ -981,7 +987,7 @@
         }
         async function togglePush() {
             const result = pushState.subscribed ? await window.PWA.unsubscribePush() : await window.PWA.subscribePush(pushState.public_key);
-            if (!result.success) { alert(result.message); return; }
+            if (!result.success) { AppUI.alert(result.message, { title: 'Notifikasi Push', variant: 'warning' }); return; }
             pushState.subscribed = !pushState.subscribed;
             const res = await fetch(pushConfigUrl); const data = await res.json();
             if (data.success) pushState = data.data;
@@ -990,10 +996,16 @@
         async function installApp() {
             const installed = await window.PWA.promptInstall();
             if (!installed && window.PWA.installHelpMessage) {
-                alert(window.PWA.installHelpMessage());
+                AppUI.alert(window.PWA.installHelpMessage(), { title: 'Cara Pasang Aplikasi', variant: 'info' });
             }
         }
-        async function sendTestPush() { const data = await window.PWA.sendTestPush(); alert(data.message || (data.success ? 'Dikirim' : 'Gagal')); }
+        async function sendTestPush() {
+            const data = await window.PWA.sendTestPush();
+            AppUI.alert(data.message || (data.success ? 'Dikirim' : 'Gagal'), {
+                title: data.success ? 'Notifikasi Terkirim' : 'Gagal Mengirim Notifikasi',
+                variant: data.success ? 'success' : 'error',
+            });
+        }
 
         async function loadDailyStats() {
             try {

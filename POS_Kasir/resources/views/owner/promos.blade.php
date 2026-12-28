@@ -254,13 +254,14 @@
                 const data = await res.json();
                 if (!data.success) {
                     const first = data.errors ? Object.values(data.errors).flat()[0] : null;
-                    alert(first || data.message);
+                    AppUI.alert(first || data.message, { title: 'Gagal Menyimpan Kupon', variant: 'error' });
                     return;
                 }
                 closePromoModal();
+                AppUI.toast('Kupon promo berhasil disimpan', 'success');
                 loadPromos();
             } catch (err) {
-                alert('Gagal menyimpan kupon: ' + err.message);
+                AppUI.alert('Gagal menyimpan kupon: ' + err.message, { title: 'Gagal Menyimpan Kupon', variant: 'error' });
             } finally {
                 btn.disabled = false;
             }
@@ -269,16 +270,30 @@
         async function togglePromo(id) {
             const res = await fetch(`${promoBaseUrl}/${id}/toggle`, { method: 'POST', headers: { 'Accept': 'application/json' } });
             const data = await res.json();
-            if (!data.success) alert(data.message);
+            if (!data.success) {
+                AppUI.alert(data.message, { variant: 'error' });
+            } else {
+                AppUI.toast(data.message || 'Status kupon diperbarui', 'success');
+            }
             loadPromos();
         }
 
         async function deletePromo(id) {
             const p = promos.find(x => x.id === id);
-            if (!p || !confirm(`Hapus kupon ${p.code}? Transaksi yang sudah memakai kupon ini tidak berubah.`)) return;
+            if (!p) return;
+            const ok = await AppUI.confirm(`Hapus kupon ${p.code}? Transaksi yang sudah memakai kupon ini tidak berubah.`, {
+                title: 'Hapus Kupon Promo',
+                okText: 'Ya, Hapus',
+                danger: true,
+            });
+            if (!ok) return;
             const res = await fetch(`${promoBaseUrl}/${id}`, { method: 'DELETE', headers: { 'Accept': 'application/json' } });
             const data = await res.json();
-            if (!data.success) alert(data.message);
+            if (!data.success) {
+                AppUI.alert(data.message, { variant: 'error' });
+            } else {
+                AppUI.toast('Kupon promo berhasil dihapus', 'success');
+            }
             loadPromos();
         }
 

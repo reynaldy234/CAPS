@@ -301,7 +301,7 @@
             const input = document.getElementById('qrBaseUrlInput');
             const val = (input?.value || '').trim().replace(/\/+$/, '');
             if (!/^https?:\/\/.+/i.test(val)) {
-                alert('URL harus diawali http:// atau https://');
+                AppUI.alert('URL harus diawali http:// atau https://', { title: 'URL Tidak Valid', variant: 'warning' });
                 return;
             }
             activeBaseUrl = val;
@@ -315,11 +315,11 @@
             const end = parseInt(document.getElementById('batchEnd')?.value || '6', 10);
 
             if (isNaN(start) || isNaN(end) || start < 1 || end < start) {
-                alert('Rentang nomor meja tidak valid.');
+                AppUI.alert('Rentang nomor meja tidak valid.', { title: 'Rentang Tidak Valid', variant: 'warning' });
                 return;
             }
             if ((end - start + 1) > 50) {
-                alert('Maksimal generate 50 meja sekaligus agar halaman tetap ringan.');
+                AppUI.alert('Maksimal generate 50 meja sekaligus agar halaman tetap ringan.', { title: 'Batas Maksimal', variant: 'warning' });
                 return;
             }
 
@@ -337,7 +337,7 @@
             const input = document.getElementById('customTableInput');
             const code = normalizeTableCode(input?.value || '');
             if (!code) {
-                alert('Masukkan nomor meja yang valid (huruf/angka, maks 10 karakter).');
+                AppUI.alert('Masukkan nomor meja yang valid (huruf/angka, maks 10 karakter).', { title: 'Nomor Meja Tidak Valid', variant: 'warning' });
                 return;
             }
             if (!tablesList.includes(code)) {
@@ -350,7 +350,7 @@
 
         function removeTableQr(code) {
             if (tablesList.length <= 1) {
-                alert('Minimal harus ada 1 meja aktif.');
+                AppUI.alert('Minimal harus ada 1 meja aktif.', { title: 'Tidak Dapat Dihapus', variant: 'warning' });
                 return;
             }
             tablesList = tablesList.filter(t => t !== code);

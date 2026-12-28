@@ -605,17 +605,17 @@ async function updateStatus(itemId, newStatus) {
       showToast(result.message);
       loadDashboardData();
     } else {
-      alert(result.message);
+      AppUI.alert(result.message, { variant: 'error' });
     }
   } catch (e) {
-    alert('Gagal update status: ' + e.message);
+    AppUI.alert('Gagal update status: ' + e.message, { variant: 'error' });
   }
 }
 
 // ===== Kalkulator Uang Kembalian (pembayaran tunai) =====
 let cashModalState = null; // { saleId, total }
 
-function confirmPayment(saleId) {
+async function confirmPayment(saleId) {
   const order = currentOrdersCache.find(o => o.sale_id === saleId);
 
   // Pesanan tunai: buka kalkulator kembalian. Selain itu cukup konfirmasi biasa.
@@ -624,7 +624,11 @@ function confirmPayment(saleId) {
     return;
   }
 
-  if (!confirm('Konfirmasi pelanggan sudah membayar tunai / QRIS di kasir?')) return;
+  const ok = await AppUI.confirm('Konfirmasi pelanggan sudah membayar tunai / QRIS di kasir?', {
+    title: 'Konfirmasi Pembayaran',
+    okText: 'Ya, Sudah Bayar',
+  });
+  if (!ok) return;
   markSalePaid(saleId);
 }
 
@@ -741,9 +745,9 @@ async function markSalePaid(saleId, successMessage, cashReceived = null) {
       if (typeof window.loadShiftStatus === 'function') window.loadShiftStatus();
       return true;
     }
-    alert('Error: ' + result.message);
+    AppUI.alert('Error: ' + result.message, { variant: 'error' });
   } catch (e) {
-    alert('Error: ' + e.message);
+    AppUI.alert('Error: ' + e.message, { variant: 'error' });
   }
   return false;
 }
@@ -857,9 +861,9 @@ async function sendDiscount(payload) {
       return true;
     }
     const firstError = result.errors ? Object.values(result.errors).flat()[0] : null;
-    alert(firstError || result.message);
+    AppUI.alert(firstError || result.message, { title: 'Diskon Gagal', variant: 'error' });
   } catch (err) {
-    alert('Gagal menyimpan diskon: ' + err.message);
+    AppUI.alert('Gagal menyimpan diskon: ' + err.message, { variant: 'error' });
   }
   return false;
 }
@@ -885,7 +889,12 @@ async function submitDiscount(e) {
 
 async function removeDiscount() {
   if (!discountModalState) return;
-  if (!confirm('Hapus diskon dari tagihan ini?')) return;
+  const ok = await AppUI.confirm('Hapus diskon dari tagihan ini?', {
+    title: 'Hapus Diskon',
+    okText: 'Ya, Hapus',
+    danger: true,
+  });
+  if (!ok) return;
   await sendDiscount({ sale_id: discountModalState.saleId, mode: 'remove' });
 }
 
@@ -897,7 +906,7 @@ function openVoidModal(saleId) {
   if (lines.length === 0) return;
   const order = lines[0];
   if (order.payment_method === 'qris' && order.payment_status === 'paid') {
-    alert('Pesanan QRIS yang sudah LUNAS tidak dapat dibatalkan.');
+    AppUI.alert('Pesanan QRIS yang sudah LUNAS tidak dapat dibatalkan.', { title: 'Tidak Dapat Dibatalkan', variant: 'warning' });
     return;
   }
   voidModalState = { saleId };
@@ -959,9 +968,9 @@ async function submitVoidOrder(e) {
       if (typeof window.loadShiftStatus === 'function') window.loadShiftStatus();
       return;
     }
-    alert('Gagal membatalkan: ' + result.message);
+    AppUI.alert('Gagal membatalkan: ' + result.message, { variant: 'error' });
   } catch (err) {
-    alert('Gagal membatalkan: ' + err.message);
+    AppUI.alert('Gagal membatalkan: ' + err.message, { variant: 'error' });
   }
   btn.disabled = false;
 }

@@ -383,7 +383,12 @@
             return;
         }
 
-        if (!confirm('Tutup shift kasir sekarang? Shift yang sudah ditutup tidak dapat diubah kembali.')) {
+        const confirmed = await AppUI.confirm('Tutup shift kasir sekarang? Shift yang sudah ditutup tidak dapat diubah kembali.', {
+            title: 'Tutup Shift Kasir',
+            okText: 'Ya, Tutup Shift',
+            danger: true,
+        });
+        if (!confirmed) {
             return;
         }
 

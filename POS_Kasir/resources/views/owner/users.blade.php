@@ -489,7 +489,12 @@
                 return;
             }
 
-            if (!confirm(`Hapus akun "${user.username}" (${user.name})? Tindakan ini tidak dapat dibatalkan.`)) {
+            const confirmed = await AppUI.confirm(`Hapus akun "${user.username}" (${user.name})? Tindakan ini tidak dapat dibatalkan.`, {
+                title: 'Hapus Akun Pengguna',
+                okText: 'Ya, Hapus Akun',
+                danger: true,
+            });
+            if (!confirmed) {
                 return;
             }
 

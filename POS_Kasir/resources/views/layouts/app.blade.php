@@ -67,6 +67,7 @@
         });
     </script>
     <script src="{{ asset_versioned('assets/js/csrf.js') }}"></script>
+    <script src="{{ asset_versioned('assets/js/ui-dialog.js') }}"></script>
     <script src="{{ asset_versioned('assets/js/pwa.js') }}"></script>
     <script src="{{ asset_versioned('assets/js/nav.js') }}"></script>
     @stack('scripts')

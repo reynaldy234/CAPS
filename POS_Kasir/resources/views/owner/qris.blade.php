@@ -299,13 +299,13 @@
                 });
                 const data = await res.json();
                 if (data.success) {
-                    alert(data.message);
+                    AppUI.toast(data.message || 'Fallback QRIS berhasil disimpan', 'success');
                     displayParsedInfo(data.data.details);
                 } else {
-                    alert('Gagal: ' + data.message);
+                    AppUI.alert('Gagal: ' + data.message, { variant: 'error' });
                 }
             } catch (err) {
-                alert('Gagal simpan: ' + err.message);
+                AppUI.alert('Gagal simpan: ' + err.message, { variant: 'error' });
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = icon('save') + ' Simpan Fallback QRIS';
@@ -390,23 +390,28 @@
                     if (isPaid && testStatusTimer) {
                         clearInterval(testStatusTimer);
                         testStatusTimer = null;
-                        if (!silent) alert('Pembayaran Midtrans Simulator BERHASIL terdeteksi (LUNAS / settlement)!');
+                        if (!silent) AppUI.alert('Pembayaran Midtrans Simulator BERHASIL terdeteksi (LUNAS / settlement)!', { title: 'Pembayaran Terdeteksi', variant: 'success' });
                     } else if (!silent) {
-                        alert('Status transaksi ' + currentTestOrderId + ' saat ini: ' + status.toUpperCase());
+                        AppUI.alert('Status transaksi ' + currentTestOrderId + ' saat ini: ' + status.toUpperCase(), { title: 'Status Midtrans', variant: 'info' });
                     }
                 } else if (!silent) {
-                    alert('Gagal cek status: ' + data.message);
+                    AppUI.alert('Gagal cek status: ' + data.message, { variant: 'error' });
                 }
             } catch (e) {
-                if (!silent) alert('Error: ' + e.message);
+                if (!silent) AppUI.alert('Error: ' + e.message, { variant: 'error' });
             } finally {
                 if (!silent && btn) btn.disabled = false;
             }
         }
 
-        function resetDefaultQris() {
-            if (confirm('Kembalikan ke string QRIS default?')) {
+        async function resetDefaultQris() {
+            const ok = await AppUI.confirm('Kembalikan ke string QRIS default?', {
+                title: 'Reset QRIS Default',
+                okText: 'Ya, Kembalikan',
+            });
+            if (ok) {
                 document.getElementById('staticQrisInput').value = DEFAULT_SAMPLE;
+                AppUI.toast('String QRIS dikembalikan ke default', 'info');
             }
         }
 
@@ -451,7 +456,7 @@
             const resultBox = document.getElementById('midtransSettingsResult');
 
             if (!serverKey) {
-                alert('Masukkan Server Key Midtrans terlebih dahulu');
+                AppUI.alert('Masukkan Server Key Midtrans terlebih dahulu', { title: 'Server Key Kosong', variant: 'warning' });
                 return;
             }
 
@@ -533,17 +538,17 @@
             input.select();
             input.setSelectionRange(0, 99999);
             navigator.clipboard.writeText(input.value).then(() => {
-                alert(successMsg || 'Disalin ke clipboard!');
+                AppUI.toast(successMsg || 'Disalin ke clipboard!', 'success');
             }).catch(() => {
                 document.execCommand('copy');
-                alert(successMsg || 'Disalin ke clipboard!');
+                AppUI.toast(successMsg || 'Disalin ke clipboard!', 'success');
             });
         }
 
         async function saveCustomSecret() {
             const secret = document.getElementById('webhookSecretInput').value.trim();
             if (secret.length < 8) {
-                alert('Secret minimal 8 karakter');
+                AppUI.alert('Secret minimal 8 karakter', { title: 'Secret Terlalu Pendek', variant: 'warning' });
                 return;
             }
 
@@ -555,27 +560,32 @@
                 });
                 const data = await res.json();
                 if (data.success) {
-                    alert(data.message);
+                    AppUI.toast(data.message || 'Webhook secret berhasil diperbarui', 'success');
                 } else {
-                    alert('Gagal: ' + data.message);
+                    AppUI.alert('Gagal: ' + data.message, { variant: 'error' });
                 }
             } catch (e) {
-                alert('Error: ' + e.message);
+                AppUI.alert('Error: ' + e.message, { variant: 'error' });
             }
         }
 
         async function regenerateSecretKey() {
-            if (!confirm('Apakah Anda yakin ingin membuat Webhook Secret acak baru?')) return;
+            const ok = await AppUI.confirm('Apakah Anda yakin ingin membuat Webhook Secret acak baru?', {
+                title: 'Buat Webhook Secret Baru',
+                okText: 'Ya, Buat Baru',
+                danger: true,
+            });
+            if (!ok) return;
 
             try {
                 const res = await fetch(webhookSecretRegenerateUrl, { method: 'POST' });
                 const data = await res.json();
                 if (data.success) {
                     document.getElementById('webhookSecretInput').value = data.data.webhook_secret;
-                    alert('Webhook Secret baru berhasil dibuat!');
+                    AppUI.toast('Webhook Secret baru berhasil dibuat!', 'success');
                 }
             } catch (e) {
-                alert('Error: ' + e.message);
+                AppUI.alert('Error: ' + e.message, { variant: 'error' });
             }
         }
 
@@ -585,7 +595,7 @@
             const resultBox = document.getElementById('webhookTestResult');
 
             if (!invoice) {
-                alert('Masukkan nomor invoice terlebih dahulu (misal: INV-20261221-...)');
+                AppUI.alert('Masukkan nomor invoice terlebih dahulu (misal: INV-20261221-...)', { title: 'Invoice Kosong', variant: 'warning' });
                 return;
             }
 
