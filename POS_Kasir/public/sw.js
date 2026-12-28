@@ -14,7 +14,7 @@
  * caches on the next visit.
  */
 
-const SW_VERSION = 'v17';
+const SW_VERSION = 'v18';
 const STATIC_CACHE = `tteras-static-${SW_VERSION}`;
 const PAGE_CACHE = `tteras-pages-${SW_VERSION}`;
 
@@ -60,6 +60,7 @@ self.addEventListener('activate', (event) => {
 function isCacheablePage(url) {
     return !url.pathname.startsWith('/api/')
         && !url.pathname.startsWith('/owner/')
+        && !url.pathname.startsWith('/dapur/')
         && !url.pathname.startsWith('/receipt/')
         // Order history shows live payment state, so it must never be served
         // from a cache that could claim an unpaid bill was settled.
