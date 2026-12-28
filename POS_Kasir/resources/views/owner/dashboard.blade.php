@@ -537,6 +537,24 @@
             </div>{{-- end right stack --}}
         </div>{{-- end bottom grid --}}
 
+        {{-- Notifikasi & Aplikasi PWA untuk Owner --}}
+        <div class="card p-3 mb-4" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:20px;">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                <div style="width:34px;height:34px;border-radius:9px;background:var(--tint-success);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#25382d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                </div>
+                <div style="min-width:0;">
+                    <div style="font-weight:700; font-size:0.9rem; color:var(--text-main);">Notifikasi &amp; Aplikasi</div>
+                    <div id="pushStatusText" style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">Memuat status…</div>
+                </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="btnInstallApp" class="btn btn-outline btn-sm" onclick="installApp()">Pasang Aplikasi</button>
+                <button type="button" id="btnTestPush" class="btn btn-outline btn-sm" style="display:none;" onclick="sendTestPush()">Tes Notifikasi</button>
+                <button type="button" id="btnTogglePush" class="btn btn-primary btn-sm" onclick="togglePush()">Aktifkan Notifikasi</button>
+            </div>
+        </div>
+
         {{-- ── KELOLA MENU MANDIRI (TANPA APPROVAL ADMIN) ── --}}
         @include('owner.partials.menu-crud', [
             'user'              => $user,
@@ -630,7 +648,7 @@
                     </div>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <button type="button" id="btnInstallApp" class="btn btn-outline btn-sm" style="display:none;" onclick="installApp()">Pasang Aplikasi</button>
+                    <button type="button" id="btnInstallApp" class="btn btn-outline btn-sm" onclick="installApp()">Pasang Aplikasi</button>
                     <button type="button" id="btnTestPush" class="btn btn-outline btn-sm" style="display:none;" onclick="sendTestPush()">Tes Notifikasi</button>
                     <button type="button" id="btnTogglePush" class="btn btn-primary btn-sm" onclick="togglePush()">Aktifkan Notifikasi</button>
                 </div>
@@ -914,12 +932,19 @@
             if (data.success) pushState = data.data;
             renderPushStatus();
         }
-        async function installApp()   { await window.PWA.promptInstall(); }
+        async function installApp() {
+            const installed = await window.PWA.promptInstall();
+            if (!installed && window.PWA.installHelpMessage) {
+                alert(window.PWA.installHelpMessage());
+            }
+        }
         async function sendTestPush() { const data = await window.PWA.sendTestPush(); alert(data.message || (data.success ? 'Dikirim' : 'Gagal')); }
     </script>
 @else
     <script>
         const dailyStatsUrl = @js(route('owner.reports.daily'));
+        const pushConfigUrl = @js(route('owner.push.show'));
+        let pushState = { enabled: false, public_key: null, subscribed: false, devices: [] };
         const fmt = n => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(n);
         const fmtShort = n => {
             if (n >= 1_000_000) return 'Rp ' + (n / 1_000_000).toFixed(1).replace('.0','') + ' jt';
@@ -927,7 +952,48 @@
             return fmt(n);
         };
 
-        document.addEventListener('DOMContentLoaded', () => loadDailyStats());
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDailyStats();
+            initPwaControls();
+        });
+
+        async function initPwaControls() {
+            const statusEl  = document.getElementById('pushStatusText');
+            const toggleBtn = document.getElementById('btnTogglePush');
+            const testBtn   = document.getElementById('btnTestPush');
+            const installBtn= document.getElementById('btnInstallApp');
+            const unsupported = window.PWA.unsupportedReason();
+            const standalone  = window.PWA.isStandalone();
+            if (installBtn) standalone ? installBtn.style.display = 'none' : window.PWA.registerInstallPrompt(installBtn);
+            if (unsupported) { statusEl.textContent = unsupported; toggleBtn.style.display = 'none'; testBtn.style.display = 'none'; return; }
+            const res = await fetch(pushConfigUrl);
+            const data = await res.json();
+            if (data.success) pushState = data.data;
+            renderPushStatus();
+        }
+        function renderPushStatus() {
+            const statusEl  = document.getElementById('pushStatusText');
+            const toggleBtn = document.getElementById('btnTogglePush');
+            const testBtn   = document.getElementById('btnTestPush');
+            if (!pushState.enabled) { statusEl.textContent = 'Notifikasi belum dikonfigurasi.'; toggleBtn.style.display = 'none'; testBtn.style.display = 'none'; return; }
+            if (pushState.subscribed) { statusEl.textContent = `Aktif — ${(pushState.devices||[]).length} perangkat.`; toggleBtn.innerHTML = icon('bell-off') + ' Matikan'; toggleBtn.className = 'btn btn-outline btn-sm'; testBtn.style.display = ''; return; }
+            statusEl.textContent = 'Belum aktif.'; toggleBtn.innerHTML = icon('bell') + ' Aktifkan Notifikasi'; toggleBtn.className = 'btn btn-primary btn-sm'; testBtn.style.display = 'none';
+        }
+        async function togglePush() {
+            const result = pushState.subscribed ? await window.PWA.unsubscribePush() : await window.PWA.subscribePush(pushState.public_key);
+            if (!result.success) { alert(result.message); return; }
+            pushState.subscribed = !pushState.subscribed;
+            const res = await fetch(pushConfigUrl); const data = await res.json();
+            if (data.success) pushState = data.data;
+            renderPushStatus();
+        }
+        async function installApp() {
+            const installed = await window.PWA.promptInstall();
+            if (!installed && window.PWA.installHelpMessage) {
+                alert(window.PWA.installHelpMessage());
+            }
+        }
+        async function sendTestPush() { const data = await window.PWA.sendTestPush(); alert(data.message || (data.success ? 'Dikirim' : 'Gagal')); }
 
         async function loadDailyStats() {
             try {

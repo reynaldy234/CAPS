@@ -89,8 +89,18 @@
         return choice.outcome === 'accepted';
     }
 
+    function installHelpMessage() {
+        const ua = navigator.userAgent || '';
+        const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        if (isIOS) {
+            return 'Di Safari iPhone/iPad: tekan tombol Bagikan (ikon kotak panah ke atas), lalu pilih "Tambah ke Layar Utama" (Add to Home Screen).';
+        }
+        return 'Klik ikon "Install / Pasang" di ujung kanan address bar browser, atau buka menu browser (⋮) lalu pilih "Install app / Tambahkan ke Layar Utama".';
+    }
+
     /**
-     * Shows a small install bar on the given element when the browser allows it.
+     * Keeps the install button visible whenever the app is not yet running in
+     * standalone mode, and hides it automatically once installed.
      */
     function registerInstallPrompt(element) {
         if (!element) {
@@ -98,17 +108,16 @@
         }
 
         const render = () => {
-            element.hidden = !state.deferredPrompt;
+            const hide = isStandalone();
+            element.hidden = hide;
+            element.style.display = hide ? 'none' : '';
         };
 
         render();
         document.addEventListener('pwa:installable', render);
-        document.addEventListener('pwa:installed', render);
-
-        element.addEventListener('click', async () => {
-            if (await promptInstall()) {
-                element.hidden = true;
-            }
+        document.addEventListener('pwa:installed', () => {
+            element.hidden = true;
+            element.style.display = 'none';
         });
     }
 
@@ -219,6 +228,7 @@
     window.PWA = {
         state,
         promptInstall,
+        installHelpMessage,
         registerInstallPrompt,
         subscribePush,
         unsubscribePush,
