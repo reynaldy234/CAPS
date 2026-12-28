@@ -115,7 +115,7 @@ class ProductController extends Controller
                 'stock'          => $product->stock,
                 'image'          => $product->image,
                 'image_url'      => ProductImage::url($product->image, $product->name),
-                'image_external' => ProductImage::isExternal($product->image),
+                'image_external' => ProductImage::isExternal($product->image) && ! ProductImage::isManagedBlob($product->image),
                 'is_active'      => (int) $product->is_active,
                 'category_name'  => $product->category->name,
                 'owner_type'     => $product->category->owner_type,

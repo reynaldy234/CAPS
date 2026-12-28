@@ -3,8 +3,11 @@
 namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 /**
  * Menu photo handling.
@@ -139,8 +142,21 @@ class ProductImage
             || str_starts_with(trim((string) $image), 'https://');
     }
 
+    public static function isManagedBlob(?string $image): bool
+    {
+        $trimmed = trim((string) $image);
+
+        return self::isExternal($trimmed)
+            && str_contains($trimmed, '.blob.vercel-storage.com/');
+    }
+
     /**
      * Store an uploaded photo, downscaling it first.
+     *
+     * When BLOB_READ_WRITE_TOKEN is configured (Vercel Production & Preview),
+     * uploads directly to Vercel Blob so the photo persists across serverless
+     * invocations and is served from Vercel's public CDN. Falls back to the
+     * local `public` disk for localhost/VPS installs.
      *
      * @return string the value to persist in products.image
      */
@@ -155,39 +171,137 @@ class ProductImage
         $name = Str::random(20).'.'.$extension;
         $relative = self::DIRECTORY.'/'.$name;
 
-        $disk = Storage::disk('public');
-
-        if (! $disk->exists(self::DIRECTORY)) {
-            $disk->makeDirectory(self::DIRECTORY);
-        }
-
         $temporary = $file->getRealPath();
 
         if (self::canResize($file)) {
             $temporary = self::resize($temporary, $extension);
         }
 
-        $disk->put($relative, (string) file_get_contents($temporary));
+        try {
+            $bytes = (string) file_get_contents($temporary);
+            $mimeType = match ($extension) {
+                'png' => 'image/png',
+                'webp' => 'image/webp',
+                default => 'image/jpeg',
+            };
 
-        if ($temporary !== $file->getRealPath() && is_file($temporary)) {
-            @unlink($temporary);
+            $blobToken = self::blobToken();
+            if ($blobToken !== '') {
+                return self::uploadToVercelBlob($relative, $bytes, $mimeType, $blobToken);
+            }
+
+            $disk = Storage::disk('public');
+
+            if (! $disk->exists(self::DIRECTORY)) {
+                $disk->makeDirectory(self::DIRECTORY);
+            }
+
+            $disk->put($relative, $bytes);
+
+            return $relative;
+        } finally {
+            if ($temporary !== $file->getRealPath() && is_file($temporary)) {
+                @unlink($temporary);
+            }
         }
-
-        return $relative;
     }
 
     /**
-     * Remove a previously uploaded file. External URLs are left alone.
+     * Remove a previously uploaded file. Unmanaged external URLs are left alone.
      */
     public static function delete(?string $image): void
     {
         $image = trim((string) $image);
 
-        if ($image === '' || self::isExternal($image)) {
+        if ($image === '') {
+            return;
+        }
+
+        if (self::isManagedBlob($image)) {
+            $blobToken = self::blobToken();
+            if ($blobToken !== '') {
+                try {
+                    Http::withHeaders([
+                        'Authorization' => 'Bearer '.$blobToken,
+                        'x-api-version' => '7',
+                    ])
+                        ->withOptions(self::httpOptions())
+                        ->timeout(15)
+                        ->post('https://blob.vercel-storage.com/delete', [
+                            'urls' => [$image],
+                        ]);
+                } catch (\Throwable $e) {
+                    Log::warning('Failed to delete product image from Vercel Blob', [
+                        'url' => $image,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+
+            return;
+        }
+
+        if (self::isExternal($image)) {
             return;
         }
 
         Storage::disk('public')->delete($image);
+    }
+
+    private static function blobToken(): string
+    {
+        return trim((string) config('services.vercel_blob.token', ''));
+    }
+
+    private static function uploadToVercelBlob(string $pathname, string $bytes, string $mimeType, string $token): string
+    {
+        $response = Http::withHeaders([
+            'Authorization' => 'Bearer '.$token,
+            'x-api-version' => '7',
+            'x-content-type' => $mimeType,
+            'x-add-random-suffix' => '0',
+        ])
+            ->withOptions(self::httpOptions())
+            ->timeout(25)
+            ->withBody($bytes, $mimeType)
+            ->put('https://blob.vercel-storage.com/'.ltrim($pathname, '/'));
+
+        if (! $response->successful()) {
+            Log::error('Vercel Blob upload failed', [
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+            throw new RuntimeException('Gagal mengunggah foto menu ke cloud storage (HTTP '.$response->status().')');
+        }
+
+        $url = trim((string) $response->json('url', ''));
+        if ($url === '') {
+            throw new RuntimeException('Gagal membaca URL foto dari cloud storage');
+        }
+
+        return $url;
+    }
+
+    private static function httpOptions(): array
+    {
+        $options = [];
+        $caBundle = ini_get('curl.cainfo') ?: ini_get('openssl.cafile');
+
+        if (! $caBundle || ! is_file($caBundle)) {
+            foreach ([
+                'C:/Program Files/Git/mingw64/etc/ssl/certs/ca-bundle.crt',
+                'C:/xampp/apache/bin/curl-ca-bundle.crt',
+                '/etc/ssl/certs/ca-certificates.crt',
+                '/etc/pki/tls/certs/ca-bundle.crt',
+            ] as $candidate) {
+                if (is_file($candidate)) {
+                    $options['verify'] = $candidate;
+                    break;
+                }
+            }
+        }
+
+        return $options;
     }
 
     private static function canResize(UploadedFile $file): bool

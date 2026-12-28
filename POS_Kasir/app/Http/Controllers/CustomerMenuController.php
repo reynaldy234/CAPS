@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Services\ProductImage;
 use App\Support\TableRegistry;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,7 @@ class CustomerMenuController extends Controller
                 'id' => $product->id,
                 'name' => $product->name,
                 'price' => (float) $product->price,
-                'image' => $product->image ?? '',
+                'image' => ProductImage::url($product->image, $product->name) ?? '',
                 'category' => $product->category->name ?? '',
             ],
         ]);
