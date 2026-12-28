@@ -106,6 +106,13 @@ class ReportController extends Controller
             : 0;
 
         // --- Jam tersibuk hari ini (berdasarkan jumlah item masuk) ---
+        $driver = DB::getDriverName();
+        $hourExpr = match ($driver) {
+            'pgsql' => 'EXTRACT(HOUR FROM si.created_at)::int',
+            'sqlite' => "CAST(strftime('%H', si.created_at) AS INTEGER)",
+            default => 'HOUR(si.created_at)',
+        };
+
         $peakHour = DB::table('sale_items as si')
             ->join('products as p', 'si.product_id', '=', 'p.id')
             ->join('categories as c', 'p.category_id', '=', 'c.id')
@@ -113,8 +120,8 @@ class ReportController extends Controller
             ->whereIn('c.owner_type', $ownerTypes)
             ->where('s.order_status', '!=', 'canceled')
             ->whereDate('si.created_at', $today)
-            ->selectRaw('HOUR(si.created_at) as hour, COUNT(*) as count')
-            ->groupBy('hour')
+            ->selectRaw("{$hourExpr} as hour, COUNT(*) as count")
+            ->groupByRaw($hourExpr)
             ->orderByDesc('count')
             ->first();
 
@@ -131,7 +138,7 @@ class ReportController extends Controller
         $criticalStock = DB::table('products as p')
             ->join('categories as c', 'p.category_id', '=', 'c.id')
             ->whereIn('c.owner_type', $ownerTypes)
-            ->where('p.is_active', 1)
+            ->where('p.is_active', true)
             ->where('p.stock', '<=', 5)
             ->orderBy('p.stock')
             ->limit(5)

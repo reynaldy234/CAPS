@@ -36,9 +36,20 @@ return new class extends Migration
      */
     private function setRoles(array $roles): void
     {
-        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+        $driver = DB::getDriverName();
+
+        if (in_array($driver, ['mysql', 'mariadb'], true)) {
             $list = implode(',', array_map(fn ($role) => "'{$role}'", $roles));
             DB::statement("ALTER TABLE `users` MODIFY COLUMN `role` ENUM({$list}) NOT NULL DEFAULT 'admin'");
+
+            return;
+        }
+
+        if ($driver === 'pgsql') {
+            $list = implode(',', array_map(fn ($role) => "'{$role}'::character varying", $roles));
+            DB::statement('ALTER TABLE "users" DROP CONSTRAINT IF EXISTS "users_role_check"');
+            DB::statement("ALTER TABLE \"users\" ADD CONSTRAINT \"users_role_check\" CHECK (\"role\"::text = ANY (ARRAY[{$list}]::text[]))");
+            DB::statement('ALTER TABLE "users" ALTER COLUMN "role" SET DEFAULT \'admin\'');
 
             return;
         }

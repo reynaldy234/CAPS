@@ -196,7 +196,7 @@ class ProductController extends Controller
             'stock'       => $data['stock'],
             'image'       => $image,
             // Menu baru langsung aktif/tayang tanpa perlu approval admin.
-            'is_active'   => $data['is_active'] ?? 1,
+            'is_active'   => (bool) ($data['is_active'] ?? 1),
         ];
 
         if ($product) {
@@ -240,7 +240,7 @@ class ProductController extends Controller
         $product = Product::whereIn('category_id', Category::whereIn('owner_type', $ownerTypes)->pluck('id'))
             ->findOrFail($data['id']);
 
-        $product->update(['is_active' => $data['is_active']]);
+        $product->update(['is_active' => (bool) $data['is_active']]);
 
         return ApiResponse::success(null, 'Status produk berhasil diubah');
     }

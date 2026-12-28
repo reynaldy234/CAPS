@@ -20,7 +20,7 @@ class CustomerMenuController extends Controller
         $products = Product::query()
             ->select('products.*')
             ->join('categories', 'products.category_id', '=', 'categories.id')
-            ->where('products.is_active', 1)
+            ->where('products.is_active', true)
             ->where('products.stock', '>', 0)
             ->orderBy('categories.owner_type')
             ->orderBy('products.name')
